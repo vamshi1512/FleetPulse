@@ -1,0 +1,115 @@
+services:
+  db:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_DB: fleetpulse
+      POSTGRES_USER: fleetpulse
+      POSTGRES_PASSWORD: fleetpulse
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fleetpulse -d fleetpulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  api:
+    build: ./backend
+    environment:
+      FLEETPULSE_DATABASE_URL: postgresql+asyncpg://fleetpulse:fleetpulse@db:5432/fleetpulse
+      FLEETPULSE_REDIS_URL: redis://redis:6379/0
+      FLEETPULSE_MQTT_URL: mqtt://mosquitto:1883
+      FLEETPULSE_CORS_ORIGINS: '["http://localhost:5173"]'
+      FLEETPULSE_SEED_ON_START: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  worker:
+    build: ./backend
+    command: celery -A app.core.celery_app.celery_app worker -l info
+    environment:
+      FLEETPULSE_DATABASE_URL: postgresql+asyncpg://fleetpulse:fleetpulse@db:5432/fleetpulse
+      FLEETPULSE_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+
+  mqtt-listener:
+    build: ./backend
+    command: python -m app.workers.mqtt_listener
+    environment:
+      FLEETPULSE_DATABASE_URL: postgresql+asyncpg://fleetpulse:fleetpulse@db:5432/fleetpulse
+      FLEETPULSE_MQTT_URL: mqtt://mosquitto:1883
+    depends_on:
+      api:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+      db:
+        condition: service_healthy
+
+  simulator:
+    build: ./backend
+    command: python -m app.workers.simulator --via mqtt --interval 1 --iterations 100000
+    environment:
+      FLEETPULSE_DATABASE_URL: postgresql+asyncpg://fleetpulse:fleetpulse@db:5432/fleetpulse
+      FLEETPULSE_MQTT_URL: mqtt://mosquitto:1883
+      FLEETPULSE_SEED_ON_START: "true"
+    depends_on:
+      mqtt-listener:
+        condition: service_started
+      api:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+        VITE_API_FALLBACK: "false"
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+volumes:
+  postgres_data:

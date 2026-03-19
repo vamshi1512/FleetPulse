@@ -1,0 +1,118 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Sora:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --background: 220 34% 8%;
+  --foreground: 210 40% 96%;
+  --card: 222 32% 10%;
+  --card-foreground: 210 40% 96%;
+  --popover: 222 32% 10%;
+  --popover-foreground: 210 40% 96%;
+  --primary: 191 92% 58%;
+  --primary-foreground: 223 47% 11%;
+  --secondary: 215 28% 18%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 218 25% 16%;
+  --muted-foreground: 217 18% 70%;
+  --accent: 204 94% 58%;
+  --accent-foreground: 220 25% 8%;
+  --success: 156 72% 41%;
+  --success-foreground: 220 25% 8%;
+  --warning: 39 95% 56%;
+  --warning-foreground: 220 25% 8%;
+  --danger: 351 95% 66%;
+  --danger-foreground: 210 40% 96%;
+  --border: 216 22% 21%;
+  --input: 216 22% 21%;
+  --ring: 191 92% 58%;
+  --radius: 1rem;
+}
+
+* {
+  @apply border-border;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-background font-sans text-foreground antialiased;
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background-image:
+    radial-gradient(circle at 10% 10%, rgba(34, 211, 238, 0.14), transparent 24%),
+    radial-gradient(circle at 86% 14%, rgba(248, 113, 113, 0.1), transparent 20%),
+    radial-gradient(circle at 70% 75%, rgba(16, 185, 129, 0.08), transparent 24%),
+    linear-gradient(180deg, rgba(7, 10, 16, 0.96), rgba(9, 13, 21, 1));
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 120px 120px;
+  mask-image: radial-gradient(circle at center, black, transparent 80%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+::selection {
+  background: rgba(34, 211, 238, 0.28);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.5);
+  border-radius: 999px;
+}
+
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+  }
+}
+
+@layer components {
+  .panel-surface {
+    @apply rounded-3xl border border-white/10 bg-slate-950/45 shadow-[0_24px_64px_-28px_rgba(14,116,144,0.55)] backdrop-blur-xl;
+  }
+
+  .panel-glow {
+    background:
+      linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(9, 13, 21, 0.92)),
+      radial-gradient(circle at top right, rgba(34, 211, 238, 0.16), transparent 32%);
+  }
+
+  .eyebrow {
+    @apply text-[11px] uppercase tracking-[0.3em] text-cyan-300/70;
+  }
+
+  .metric-value {
+    @apply font-display text-3xl font-semibold tracking-tight text-slate-50;
+  }
+}
